@@ -5,11 +5,6 @@ import {
   type Product,
 } from "../lib/dashboard-data";
 
-
-
-
-
-// Pobieranie produktów z wykorzystaniem gotowego tokenu
 async function getFridgeProducts(
   token: string
 ): Promise<Product[]> {
@@ -29,13 +24,14 @@ async function getFridgeProducts(
     }
   );
 
+  console.log("[MyFridgeList] API status:", response.status);
+
   if (!response.ok) {
-    throw new Error(
-      `Products API error: ${response.status}`
-    );
+    throw new Error(`Products API error: ${response.status}`);
   }
 
   const data = await response.json();
+
   const products = Array.isArray(data)
     ? data
     : data.content;
@@ -47,37 +43,51 @@ async function getFridgeProducts(
   return products;
 }
 
-// Komponent wyświetlany w przypadku błędu
 function FridgeError({ message }: { message: string }) {
   return (
-    <div className="bg-white rounded-2xl border
-                    border-slate-100 shadow-sm p-5">
-
-      <h2 className="font-heading font-bold
-                     text-lg text-slate-800 mb-2">
+    <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-5">
+      <h2 className="font-heading font-bold text-lg text-slate-800 mb-2">
         My fridge
       </h2>
 
       <div className="py-8 text-center">
-        <p className="text-sm font-medium text-slate-600">
+        <p className="text-sm text-slate-600">
           {message}
         </p>
-
-        <p className="text-xs text-slate-400 mt-2">
-          Please try refreshing the page.
-        </p>
       </div>
-
     </div>
   );
 }
 
 export default async function MyFridgeList() {
-  const token = await getAccessToken();
+  console.log("[MyFridgeList] Loading started");
 
-if (!token) {
-  return (
-    <FridgeError message="Unable to access your session." />
-  );
-}
+  try {
+    const token = await getAccessToken();
+
+    console.log("[MyFridgeList] Token available:", !!token);
+
+    if (!token) {
+      return (
+        <FridgeError message="Unable to access your session." />
+      );
+    }
+
+    const products = await getFridgeProducts(token);
+
+    console.log("[MyFridgeList] Products loaded:", products.length);
+
+    return (
+      <MyFridgeClient
+        initialProducts={products}
+        token={token}
+      />
+    );
+  } catch (error) {
+    console.error("[MyFridgeList] Error:", error);
+
+    return (
+      <FridgeError message="Unable to load your products." />
+    );
+  }
 }
