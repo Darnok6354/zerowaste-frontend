@@ -1,86 +1,86 @@
-import MyFridgeList from '../components/MyFridgeList';
-import ExpiringSoonCard from '../components/ExpiringSoonCard'; // Odkomentuj gdy dodasz
-import DashboardStats from '../components/DashboardStats';
-import LogoutButton from '../components/LogoutButton';
-import { createClient } from '../lib/server'; 
-import { redirect } from 'next/navigation'
-import RecipeInspirationSection from '../components/RecipeInspirationSection';
-import GenerateRecipesButton from '../components/GenerateRecipesButton';
+import { Suspense } from "react";
+import { redirect } from "next/navigation";
+
+import { createClient } from "../lib/server";
+
+import DashboardStats from "../components/DashboardStats";
+import MyFridgeList from "../components/MyFridgeList";
+import ExpiringSoonCard from "../components/ExpiringSoonCard";
+import GenerateRecipesButton from "../components/GenerateRecipesButton";
+
+import MyFridgeListSkeleton from "../components/MyFridgeListSkeleton";
+import ExpiringSoonCardSkeleton from "../components/ExpiringSoonCardSkeleton";
 
 export default async function DashboardPage() {
   const supabase = await createClient();
-  
-  // Zmiana z getSession() na getUser() - bezpieczniejsze i gwarantuje świeże dane z serwera
-  const { data: { user }, error } = await supabase.auth.getUser();
 
-  // STRAŻNIK: Jeśli wystąpił błąd autoryzacji lub nie ma użytkownika, wyrzuć do logowania
+  const {
+    data: { user },
+    error,
+  } = await supabase.auth.getUser();
+
+  // Weryfikacja użytkownika
   if (error || !user) {
-    redirect('/login'); // Jeśli Twój ekran logowania jest pod innym adresem (np. '/'), zmień to tutaj
+    redirect("/login");
   }
 
-  let firstName = "chef";
-  
-  // Wyciągamy metadane z wyciągniętego obiektu 'user'
-  if (user?.user_metadata) {
-    const meta = user.user_metadata;
-    // Sprawdzamy 'first_name' (nasza rejestracja) oraz 'full_name'/'name' (Google)
-    const rawName = meta.first_name || meta.full_name || meta.name;
-    
-    if (rawName) {
-      firstName = rawName.split(' ')[0]; 
-    }
-  }
+  const meta = user.user_metadata;
 
- return (
+  const rawName =
+    meta?.first_name ||
+    meta?.full_name ||
+    meta?.name;
+
+  const firstName =
+    typeof rawName === "string"
+      ? rawName.trim().split(/\s+/)[0] || "chef"
+      : "chef";
+
+  return (
     <div className="p-4 md:p-8 w-full max-w-7xl mx-auto">
-      
-      {/* Mobilny nagłówek */}
-      <header className="mb-6 md:hidden">
-        <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1.5">
+
+      {/* Responsywny nagłówek */}
+      <header className="mb-6 md:mb-8">
+        <p className="text-[10px] md:text-xs font-bold text-slate-400 uppercase tracking-wider mb-1.5 md:mb-2">
           • Less waste, more good
         </p>
-        <h1 className="text-3xl font-heading font-bold text-slate-800 mb-2">
-          Good morning, {firstName} 
+
+        <h1 className="text-3xl md:text-4xl font-heading font-bold text-slate-800 mb-2">
+          Good morning, {firstName}
         </h1>
-        <p className="text-sm text-slate-500 leading-relaxed">
-          Here&apos;s what&apos;s fresh in your kitchen. Let&apos;s make the most of it.
+
+        <p className="text-sm md:text-base text-slate-500 leading-relaxed">
+          Here&apos;s what&apos;s fresh in your kitchen.
+          Let&apos;s make the most of it.
         </p>
       </header>
 
-      {/* Desktopowy nagłówek (na pełną szerokość) */}
-      <div className="hidden md:block mb-8">
-        <p className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">
-          • Less waste, more good
-        </p>
-        <h1 className="text-4xl font-heading font-bold text-slate-800 mb-2">
-          Good morning, {firstName} 
-        </h1>
-        <p className="text-slate-500">
-          Here&apos;s what&apos;s fresh in your kitchen. Let&apos;s make the most of it.
-        </p>
-      </div>
-
-      {/* Statystyki (na pełną szerokość pod nagłówkiem) */}
+      {/* Statystyki */}
       <div className="mb-8">
         <DashboardStats />
       </div>
-      
-      {/* Prawdziwy Desktop Grid (Siatka) */}
+
+      {/* Główny grid */}
       <div className="flex flex-col lg:grid lg:grid-cols-12 gap-6 lg:gap-8">
-        
-        {/* Lewa strona - szersza (8/12) */}
-        <div className="md:col-span-8">
-          <MyFridgeList />
+
+        {/* Lewa kolumna */}
+        <div className="lg:col-span-8 min-w-0">
+          <Suspense fallback={<MyFridgeListSkeleton />}>
+            <MyFridgeList />
+          </Suspense>
         </div>
 
-        {/* Prawa strona - boczny panel akcji (4/12) */}
-        <div className="md:col-span-4 flex flex-col gap-6">
+        {/* Prawa kolumna */}
+        <div className="lg:col-span-4 min-w-0 flex flex-col gap-6">
+
           <GenerateRecipesButton />
-          <ExpiringSoonCard />
+
+          <Suspense fallback={<ExpiringSoonCardSkeleton />}>
+            <ExpiringSoonCard />
+          </Suspense>
+
         </div>
-
       </div>
-
     </div>
   );
 }

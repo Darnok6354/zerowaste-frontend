@@ -177,45 +177,49 @@ export default function MyFridgeClient({
 
   
 
-  const ProductImage = ({
-    imageUrl,
-    category,
-  }: {
-    imageUrl?: string | null;
-    category?: string;
-  }) => {
-    const [hasError, setHasError] = useState(false);
-    const imgRef = useRef<HTMLImageElement>(null);
+function ProductImage({
+  imageUrl,
+}: {
+  imageUrl?: string | null;
+}) {
+  const [hasError, setHasError] = useState(false);
+  const imgRef = useRef<HTMLImageElement>(null);
 
-    useEffect(() => {
-      // Sprawdzamy, czy obrazek zdążył się zepsuć zanim React podpiął onError
-      if (imgRef.current && imgRef.current.complete) {
-        if (imgRef.current.naturalWidth === 0) {
-          setHasError(true);
-        }
+  useEffect(() => {
+    if (imgRef.current?.complete) {
+      if (imgRef.current.naturalWidth === 0) {
+        setHasError(true);
       }
-    }, [imageUrl]);
-
-    // Jeśli nie ma URL lub wystąpił błąd (404), pokazujemy ładny placeholder
-    if (!imageUrl || hasError) {
-      return (
-        <div className="w-10 h-10 bg-white rounded-xl flex items-center justify-center text-xl border border-slate-100 flex-shrink-0 text-emerald-700">
-          <Refrigerator size={24} strokeWidth={2} />
-        </div>
-      );
     }
+  }, [imageUrl]);
 
-    // Używamy zwykłego <img> z onError, refem i przezroczystym tekstem
+  if (!imageUrl || hasError) {
     return (
-      <img
-        ref={imgRef}
-        src={imageUrl}
-        alt="Product"
-        onError={() => setHasError(true)}
-        className="w-10 h-10 rounded-xl border border-slate-100 object-contain bg-white flex-shrink-0 text-transparent"
-      />
+      <div className="w-10 h-10 bg-white rounded-xl flex
+                      items-center justify-center border
+                      border-slate-100 shrink-0 text-emerald-700">
+        <Refrigerator size={24} strokeWidth={2} />
+      </div>
     );
-  };
+  }
+
+  return (
+    <img
+      ref={imgRef}
+      src={imageUrl}
+      alt="Product"
+      loading="lazy"
+      decoding="async"
+      width={40}
+      height={40}
+      onError={() => setHasError(true)}
+      className="w-10 h-10 rounded-xl border border-slate-100
+                 object-contain bg-white shrink-0 text-transparent"
+    />
+  );
+}
+
+  
 
   // Obsługa zapisu do bazy
   const handleAddProduct = async () => {
@@ -347,8 +351,7 @@ export default function MyFridgeClient({
             </div>
           ) : (
             filteredProducts.map((product) => {
-              const daysLeft = getDaysUntilExpiration(product.expirationDate);
-              const daysLeftText = formatDaysLeft(daysLeft);
+  const daysLeftText = formatDaysLeft(product.daysLeft);
 
               return (
                 <div
@@ -357,7 +360,10 @@ export default function MyFridgeClient({
                   className="p-5 grid grid-cols-1 min-[450px]:grid-cols-[1.5fr_1fr_1fr_1fr] min-[300px]:grid-cols-2 max-[450px]:gap-2 items-center justify-items-between gap-4 hover:bg-slate-50/50 transition-colors"
                 >
                   <div className="flex items-center  gap-4 w-full max-[450px]:justify-start max-[300px]:justify-center">
-                    <ProductImage imageUrl={product.imageUrl} category={product.category} />
+                    <ProductImage
+  key={product.imageUrl}
+  imageUrl={product.imageUrl}
+/>
 
                     <div>
                       <p className="font-semibold text-slate-800 text-sm">

@@ -1,69 +1,83 @@
-import { createClient } from "../lib/server";
-import MyFridgeClient from "./MyFridgeClient"; // Zaimportuj nowo stworzony komponent
-import {API_URL} from '../lib/api'
+import MyFridgeClient from "./MyFridgeClient";
+import { API_URL } from "../lib/api";
+import {
+  getAccessToken,
+  type Product,
+} from "../lib/dashboard-data";
 
-interface Product {
-  id: number;
-  name: string;
-  category: string;
-  quantity: number;
-  unit: string;
-  status: string;
-  expirationDate?: string | null;
-  imageUrl?: string | null;
-  lifecycleStatus?: string; // Dodane do sprawdzania czy zjedzone
-  masterProductId: number;  // Dodane
-  location: string;
+
+
+
+
+// Pobieranie produktów z wykorzystaniem gotowego tokenu
+async function getFridgeProducts(
+  token: string
+): Promise<Product[]> {
+  const params = new URLSearchParams();
+
+  params.append("statuses", "FRESH");
+  params.append("statuses", "EXPIRING_SOON");
+  params.append("statuses", "EXPIRED");
+
+  const response = await fetch(
+    `${API_URL}/api/products?${params.toString()}`,
+    {
+      cache: "no-store",
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    }
+  );
+
+  if (!response.ok) {
+    throw new Error(
+      `Products API error: ${response.status}`
+    );
+  }
+
+  const data = await response.json();
+  const products = Array.isArray(data)
+    ? data
+    : data.content;
+
+  if (!Array.isArray(products)) {
+    throw new Error("Invalid products response");
+  }
+
+  return products;
 }
 
-async function getFridgeProducts(): Promise<Product[]> {
-  const supabase = await createClient();
+// Komponent wyświetlany w przypadku błędu
+function FridgeError({ message }: { message: string }) {
+  return (
+    <div className="bg-white rounded-2xl border
+                    border-slate-100 shadow-sm p-5">
 
-  const params = new URLSearchParams();
-  params.append('statuses', 'FRESH');
-  params.append('statuses', 'EXPIRING_SOON');
-  params.append('statuses', 'EXPIRED');
-  
-  const { data: { session } } = await supabase.auth.getSession();
-  const token = session?.access_token;
+      <h2 className="font-heading font-bold
+                     text-lg text-slate-800 mb-2">
+        My fridge
+      </h2>
 
-  if (!token) {
-    console.warn("No active session.");
-    return [];
-  }
+      <div className="py-8 text-center">
+        <p className="text-sm font-medium text-slate-600">
+          {message}
+        </p>
 
-  try {
-    const res = await fetch(`${API_URL}/api/products?${params.toString()}`, { 
-      cache: 'no-store',
-      headers: {
-        'Authorization': `Bearer ${token}`,
-        'Content-Type': 'application/json',
-      }
-    });
-    
-    if (!res.ok) {
-      console.error("Error fetching products from Spring Boot:", res.statusText);
-      return [];
-    }
-    
-    const data = await res.json();
-    return Array.isArray(data) ? data : (data.content || []); 
-  } catch (error) {
-    console.error("Error connecting to backend:", error);
-    return [];
-  }
+        <p className="text-xs text-slate-400 mt-2">
+          Please try refreshing the page.
+        </p>
+      </div>
+
+    </div>
+  );
 }
 
 export default async function MyFridgeList() {
-  // Pobieramy dane raz na serwerze
-  const products = await getFridgeProducts();
+  const token = await getAccessToken();
 
-  // Pobieramy sesję z serwera, aby zdobyć token dla wyszukiwarki
-  const supabase = await createClient();
-  const { data: { session } } = await supabase.auth.getSession();
-  const token = session?.access_token || "";
-
-  // Przekazujemy token do komponentu klienckiego
-  return <MyFridgeClient initialProducts={products} token={token} />;
-  // Przekazujemy gotową tablicę do komponentu, który zajmie się resztą interfejsu i filtrowaniem
-} 
+if (!token) {
+  return (
+    <FridgeError message="Unable to access your session." />
+  );
+}
+}
