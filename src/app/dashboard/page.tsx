@@ -14,22 +14,17 @@ import ExpiringSoonCardSkeleton from "../components/ExpiringSoonCardSkeleton";
 export default async function DashboardPage() {
   const supabase = await createClient();
 
-  const {
-    data: { user },
-    error,
-  } = await supabase.auth.getUser();
+  const { data, error } = await supabase.auth.getClaims();
 
-  // Weryfikacja użytkownika
-  if (error || !user) {
+  const claims = data?.claims;
+
+  if (error || !claims?.sub) {
     redirect("/login");
   }
 
-  const meta = user.user_metadata;
+  const meta = claims.user_metadata;
 
-  const rawName =
-    meta?.first_name ||
-    meta?.full_name ||
-    meta?.name;
+  const rawName = meta?.first_name || meta?.full_name || meta?.name;
 
   const firstName =
     typeof rawName === "string"
@@ -38,7 +33,6 @@ export default async function DashboardPage() {
 
   return (
     <div className="p-4 md:p-8 w-full max-w-7xl mx-auto">
-
       {/* Responsywny nagłówek */}
       <header className="mb-6 md:mb-8">
         <p className="text-[10px] md:text-xs font-bold text-slate-400 uppercase tracking-wider mb-1.5 md:mb-2">
@@ -50,8 +44,8 @@ export default async function DashboardPage() {
         </h1>
 
         <p className="text-sm md:text-base text-slate-500 leading-relaxed">
-          Here&apos;s what&apos;s fresh in your kitchen.
-          Let&apos;s make the most of it.
+          Here&apos;s what&apos;s fresh in your kitchen. Let&apos;s make the
+          most of it.
         </p>
       </header>
 
@@ -62,7 +56,6 @@ export default async function DashboardPage() {
 
       {/* Główny grid */}
       <div className="flex flex-col lg:grid lg:grid-cols-12 gap-6 lg:gap-8">
-
         {/* Lewa kolumna */}
         <div className="lg:col-span-8 min-w-0">
           <Suspense fallback={<MyFridgeListSkeleton />}>
@@ -72,13 +65,11 @@ export default async function DashboardPage() {
 
         {/* Prawa kolumna */}
         <div className="lg:col-span-4 min-w-0 flex flex-col gap-6">
-
           <GenerateRecipesButton />
 
           <Suspense fallback={<ExpiringSoonCardSkeleton />}>
             <ExpiringSoonCard />
           </Suspense>
-
         </div>
       </div>
     </div>

@@ -1,5 +1,4 @@
 import Link from "next/link";
-import LogoutButton from "./LogoutButton";
 import { Leaf } from "lucide-react";
 
 export default function TopBar() {
@@ -11,7 +10,7 @@ export default function TopBar() {
         <div className="bg-emerald-100 p-2 rounded-xl text-emerald-700">
           <Leaf size={24} strokeWidth={2.5} />
         </div>
-        <Link href="/" >
+        <Link href="/dashboard" >
           <span className="font-bold text-xl text-slate-800 tracking-tight">ZeroWaste</span>
         </Link>
       </div>
